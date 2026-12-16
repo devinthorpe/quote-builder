@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quote Builder</title>
+<style>
+  :root { --ink:#1d2a22; --muted:#5d6b62; --line:#d9e2dc; --brand:#2f7d4f; --brand-dark:#235e3b; --bg:#f5f8f6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); line-height:1.45; }
+  header { background:var(--brand); color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:1.25rem; }
+  nav button { background:transparent; color:#fff; border:1.5px solid rgba(255,255,255,.6); border-radius:8px; padding:7px 12px; font-weight:600; cursor:pointer; margin-left:6px; }
+  nav button.on { background:#fff; color:var(--brand-dark); border-color:#fff; }
+  main { max-width:900px; margin:0 auto; padding:20px; }
+  section { background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; }
+  h2 { font-size:1.05rem; margin:0 0 12px; }
+  label { display:block; font-size:.85rem; font-weight:600; color:var(--muted); margin-bottom:4px; }
+  input, select, textarea { width:100%; font:inherit; padding:8px 10px; border:1.5px solid var(--line); border-radius:8px; background:#fff; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--brand); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; }
+  table { width:100%; border-collapse:collapse; }
+  th { text-align:left; font-size:.8rem; color:var(--muted); font-weight:600; padding:6px 4px; border-bottom:1.5px solid var(--line); }
+  td { padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  td.num, th.num { text-align:right; white-space:nowrap; }
+  .qty { width:80px; }
+  .btn { background:var(--brand); color:#fff; border:none; border-radius:8px; padding:9px 14px; font-weight:700; cursor:pointer; font:inherit; font-weight:700; }
+  .btn:hover { background:var(--brand-dark); }
+  .btn.light { background:#fff; color:var(--brand-dark); border:1.5px solid var(--brand); }
+  .btn.small { padding:5px 10px; font-size:.85rem; }
+  .x { background:none; border:none; color:#a33; font-size:1rem; cursor:pointer; padding:4px 8px; }
+  .totals { margin-left:auto; max-width:320px; }
+  .totals div { display:flex; justify-content:space-between; padding:4px 0; }
+  .totals .grand { font-size:1.25rem; font-weight:800; border-top:2px solid var(--ink); margin-top:6px; padding-top:8px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+  .row > * { flex:1 1 160px; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; }
+  .note { color:var(--muted); font-size:.85rem; }
+  .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:8px; display:none; }
+  .hidden { display:none; }
+  /* The printed quote: only the customer-facing part */
+  #printQuote { display:none; }
+  @media print {
+    body { background:#fff; }
+    header, main { display:none !important; }
+    #printQuote { display:block; padding:10px 24px; }
+    #printQuote h1 { margin:0; color:var(--brand-dark); }
+    #printQuote table { margin:18px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="bizTitle">Quote Builder</h1>
+  <nav>
+    <button id="tabQuote" class="on" onclick="showTab('quote')">New quote</button>
+    <button id="tabPrices" onclick="showTab('prices')">Price list</button>
+    <button id="tabSettings" onclick="showTab('settings')">My business</button>
+  </nav>
+</header>
+
+<main>
+  <!-- NEW QUOTE -->
+  <div id="pageQuote">
+    <section>
+      <h2>Customer</h2>
+      <div class="grid">
+        <div><label>Name</label><input id="custName" placeholder="Pat Rivera"></div>
+        <div><label>Address</label><input id="custAddr" placeholder="123 Maple St"></div>
+        <div><label>Email or phone</label><input id="custContact" placeholder="pat@example.com"></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Work</h2>
+      <div class="row" style="margin-bottom:12px;">
+        <div><label>Add a service</label><select id="pick"></select></div>
+        <div style="flex:0 0 auto;"><button class="btn" onclick="addLine()">Add</button></div>
+      </div>
+      <table>
+        <thead><tr><th>Service</th><th>Quantity</th><th class="num">Price</th><th class="num">Amount</th><th></th></tr></thead>
+        <tbody id="lines"></tbody>
+      </table>
+      <p id="empty" class="note">No services yet. Pick one above and click Add.</p>
+    </section>
+
+    <section>
+      <div class="grid">
+        <div><label>Discount (%)</label><input id="discount" type="number" min="0" max="100" step="1" value="0" oninput="render()"></div>
+        <div><label>Notes for the customer</label><textarea id="custNotes" rows="2" placeholder="Work can start the week of..."></textarea></div>
+      </div>
+      <div class="totals" id="totals"></div>
+    </section>
+
+    <div class="actions">
+      <button class="btn" onclick="printQuote()">Print or save as PDF</button>
+      <button class="btn light" onclick="copyQuote()">Copy as text for an email</button>
+      <button class="btn light" onclick="clearQuote()">Start a new quote</button>
+    </div>
+  </div>
+
+  <!-- PRICE LIST -->
+  <div id="pagePrices" class="hidden">
+    <section>
+      <h2>Your price list</h2>
+      <p class="note">Change these to your own services and prices. They are saved in this browser.</p>
+      <table>
+        <thead><tr><th>Service</th><th>Unit</th><th class="num">Price</th><th></th></tr></thead>
+        <tbody id="priceRows"></tbody>
+      </table>
+      <div class="row" style="margin-top:12px;">
+        <div><label>Service</label><input id="newName" placeholder="Hedge trimming"></div>
+        <div><label>Unit</label><input id="newUnit" placeholder="per hour"></div>
+        <div><label>Price</label><input id="newPrice" type="number" min="0" step="0.01" placeholder="45"></div>
+        <div style="flex:0 0 auto;"><button class="btn" onclick="addService()">Add service</button></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="pageSettings" class="hidden">
+    <section>
+      <h2>My business</h2>
+      <div class="grid">
+        <div><label>Business name</label><input id="bizName" oninput="saveSettings()"></div>
+        <div><label>Phone</label><input id="bizPhone" oninput="saveSettings()"></div>
+        <div><label>Email</label><input id="bizEmail" oninput="saveSettings()"></div>
+        <div><label>Sales tax (%)</label><input id="bizTax" type="number" min="0" step="0.01" oninput="saveSettings()"></div>
+        <div><label>Quote good for (days)</label><input id="bizDays" type="number" min="1" step="1" oninput="saveSettings()"></div>
+      </div>
+      <p class="note">Everything is saved in this browser on this device only. Nothing is sent anywhere.</p>
+    </section>
+  </div>
+</main>
+
+<div id="printQuote"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- Saved data (this browser only) ----------
+const KEY = 'quoteBuilder.v1';
+const starter = {
+  settings: { name: 'Green Valley Landscaping', phone: '(555) 010-0100', email: 'hello@example.com', tax: 0, days: 30 },
+  prices: [
+    { name: 'Lawn mowing', unit: 'per visit', price: 45 },
+    { name: 'Sod installation', unit: 'per sq ft', price: 1.25 },
+    { name: 'Mulch, installed', unit: 'per cubic yard', price: 85 },
+    { name: 'Shrub planting', unit: 'per shrub', price: 35 },
+    { name: 'Hedge trimming', unit: 'per hour', price: 55 },
+    { name: 'Yard cleanup', unit: 'per hour', price: 50 },
+    { name: 'Sprinkler head repair', unit: 'per head', price: 25 }
+  ]
+};
+let data = load();
+let lines = [];   // the quote being built: { name, unit, price, qty }
+
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.settings && d.prices) return d; } catch (e) {}
+  return JSON.parse(JSON.stringify(starter));
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
+
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const money = n => '$' + (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2200); }
+
+function showTab(which) {
+  ['quote', 'prices', 'settings'].forEach(n => {
+    const cap = n[0].toUpperCase() + n.slice(1);
+    $('page' + cap).classList.toggle('hidden', n !== which);
+    $('tab' + cap).classList.toggle('on', n === which);
+  });
+}
+
+// ---------- Quote ----------
+function fillPicker() {
+  $('pick').innerHTML = data.prices.map((p, i) => `<option value="${i}">${esc(p.name)} (${money(p.price)} ${esc(p.unit)})</option>`).join('');
+}
+function addLine() {
+  const p = data.prices[$('pick').value];
+  if (!p) return;
+  lines.push({ name: p.name, unit: p.unit, price: p.price, qty: 1 });
+  render();
+}
+function setQty(i, v) { lines[i].qty = Math.max(0, parseFloat(v) || 0); render(false); }
+function removeLine(i) { lines.splice(i, 1); render(); }
+
+function totals() {
+  const sub = lines.reduce((s, l) => s + l.price * l.qty, 0);
+  const pct = Math.min(100, Math.max(0, parseFloat($('discount').value) || 0));
+  const disc = sub * pct / 100;
+  const tax = (sub - disc) * (parseFloat(data.settings.tax) || 0) / 100;
+  return { sub, pct, disc, tax, total: sub - disc + tax };
+}
+
+function render(rebuildRows = true) {
+  if (rebuildRows) {
+    $('lines').innerHTML = lines.map((l, i) => `
+      <tr>
+        <td>${esc(l.name)}<div class="note">${esc(l.unit)}</div></td>
+        <td><input class="qty" type="number" min="0" step="any" value="${l.qty}" oninput="setQty(${i}, this.value)"></td>
+        <td class="num">${money(l.price)}</td>
+        <td class="num" id="amt${i}">${money(l.price * l.qty)}</td>
+        <td><button class="x" title="Remove" onclick="removeLine(${i})">&times;</button></td>
+      </tr>`).join('');
+  } else {
+    lines.forEach((l, i) => { const c = $('amt' + i); if (c) c.textContent = money(l.price * l.qty); });
+  }
+  $('empty').style.display = lines.length ? 'none' : 'block';
+  const t = totals();
+  $('totals').innerHTML =
+    `<div><span>Subtotal</span><span>${money(t.sub)}</span></div>` +
+    (t.disc ? `<div><span>Discount (${t.pct}%)</span><span>-${money(t.disc)}</span></div>` : '') +
+    (t.tax ? `<div><span>Sales tax (${data.settings.tax}%)</span><span>${money(t.tax)}</span></div>` : '') +
+    `<div class="grand"><span>Total</span><span>${money(t.total)}</span></div>`;
+}
+
+function quoteDate() { return new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); }
+function validUntil() { const d = new Date(); d.setDate(d.getDate() + (parseInt(data.settings.days) || 30)); return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }); }
+
+function printQuote() {
+  if (!lines.length) { toast('Add at least one service first.'); return; }
+  const s = data.settings, t = totals();
+  $('printQuote').innerHTML = `
+    <h1>${esc(s.name)}</h1>
+    <div>${esc(s.phone)} &middot; ${esc(s.email)}</div>
+    <h2 style="margin-top:24px;">Quote</h2>
+    <div>Date: ${quoteDate()}<br>Good until: ${validUntil()}</div>
+    <p><strong>Prepared for:</strong> ${esc($('custName').value)}<br>${esc($('custAddr').value)}<br>${esc($('custContact').value)}</p>
+    <table>
+      <thead><tr><th>Service</th><th>Quantity</th><th class="num">Price</th><th class="num">Amount</th></tr></thead>
+      <tbody>${lines.map(l => `<tr><td>${esc(l.name)}</td><td>${l.qty} ${esc(l.unit.replace(/^per /, ''))}</td><td class="num">${money(l.price)}</td><td class="num">${money(l.price * l.qty)}</td></tr>`).join('')}</tbody>
+    </table>
+    <div class="totals">${$('totals').innerHTML}</div>
+    ${$('custNotes').value ? `<p><strong>Notes:</strong> ${esc($('custNotes').value)}</p>` : ''}
+    <p style="margin-top:30px;">Thank you for the opportunity. To accept this quote, just reply or call.</p>`;
+  window.print();
+}
+
+function copyQuote() {
+  if (!lines.length) { toast('Add at least one service first.'); return; }
+  const s = data.settings, t = totals();
+  let txt = `Quote from ${s.name}\nDate: ${quoteDate()} (good until ${validUntil()})\n\n`;
+  if ($('custName').value) txt += `Prepared for: ${$('custName').value}\n${$('custAddr').value}\n\n`;
+  lines.forEach(l => { txt += `${l.name}: ${l.qty} ${l.unit.replace(/^per /, '')} x ${money(l.price)} = ${money(l.price * l.qty)}\n`; });
+  txt += `\nSubtotal: ${money(t.sub)}\n`;
+  if (t.disc) txt += `Discount (${t.pct}%): -${money(t.disc)}\n`;
+  if (t.tax) txt += `Sales tax: ${money(t.tax)}\n`;
+  txt += `Total: ${money(t.total)}\n`;
+  if ($('custNotes').value) txt += `\nNotes: ${$('custNotes').value}\n`;
+  txt += `\nTo accept, just reply to this email.\n${s.name}\n${s.phone}`;
+  navigator.clipboard.writeText(txt).then(() => toast('Copied. Paste it into an email.'), () => { prompt('Copy this text:', txt); });
+}
+
+function clearQuote() {
+  if (lines.length && !confirm('Clear this quote and start a new one?')) return;
+  lines = []; ['custName', 'custAddr', 'custContact', 'custNotes'].forEach(id => $(id).value = ''); $('discount').value = 0; render();
+}
+
+// ---------- Price list ----------
+function renderPrices() {
+  $('priceRows').innerHTML = data.prices.map((p, i) => `
+    <tr>
+      <td><input value="${esc(p.name)}" oninput="editService(${i}, 'name', this.value)"></td>
+      <td><input value="${esc(p.unit)}" oninput="editService(${i}, 'unit', this.value)"></td>
+      <td class="num"><input type="number" min="0" step="0.01" value="${p.price}" style="width:110px; text-align:right;" oninput="editService(${i}, 'price', this.value)"></td>
+      <td><button class="x" title="Delete" onclick="deleteService(${i})">&times;</button></td>
+    </tr>`).join('');
+  fillPicker();
+}
+function editService(i, field, v) { data.prices[i][field] = field === 'price' ? (parseFloat(v) || 0) : v; save(); fillPicker(); }
+function deleteService(i) { if (!confirm('Delete "' + data.prices[i].name + '" from your price list?')) return; data.prices.splice(i, 1); save(); renderPrices(); }
+function addService() {
+  const name = $('newName').value.trim(), price = parseFloat($('newPrice').value);
+  if (!name || isNaN(price)) { toast('Enter a service name and a price.'); return; }
+  data.prices.push({ name, unit: $('newUnit').value.trim() || 'each', price });
+  save(); renderPrices(); ['newName', 'newUnit', 'newPrice'].forEach(id => $(id).value = ''); toast('Added ' + name + '.');
+}
+
+// ---------- Settings ----------
+function loadSettings() {
+  const s = data.settings;
+  $('bizName').value = s.name; $('bizPhone').value = s.phone; $('bizEmail').value = s.email; $('bizTax').value = s.tax; $('bizDays').value = s.days;
+  $('bizTitle').textContent = (s.name || 'My business') + ' Quote Builder';
+}
+function saveSettings() {
+  data.settings = { name: $('bizName').value, phone: $('bizPhone').value, email: $('bizEmail').value, tax: parseFloat($('bizTax').value) || 0, days: parseInt($('bizDays').value) || 30 };
+  save(); $('bizTitle').textContent = (data.settings.name || 'My business') + ' Quote Builder'; render();
+}
+
+// ---------- Start ----------
+loadSettings(); renderPrices(); render();
+</script>
+</body>
+</html>
