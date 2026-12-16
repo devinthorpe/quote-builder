@@ -18,7 +18,7 @@
   label { display:block; font-size:.85rem; font-weight:600; color:var(--muted); margin-bottom:4px; }
   input, select, textarea { width:100%; font:inherit; padding:8px 10px; border:1.5px solid var(--line); border-radius:8px; background:#fff; }
   input:focus, select:focus, textarea:focus { outline:none; border-color:var(--brand); }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap:12px; }
   table { width:100%; border-collapse:collapse; }
   th { text-align:left; font-size:.8rem; color:var(--muted); font-weight:600; padding:6px 4px; border-bottom:1.5px solid var(--line); }
   td { padding:6px 4px; border-bottom:1px solid var(--line); vertical-align:middle; }
@@ -38,6 +38,15 @@
   .note { color:var(--muted); font-size:.85rem; }
   .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:8px; display:none; }
   .hidden { display:none; }
+  /* Phones: one column, a little less padding, and the Price column hidden in the work list */
+  @media (max-width: 600px) {
+    main { padding:12px; }
+    section { padding:14px; }
+    nav button { margin:6px 6px 0 0; }
+    #pageQuote th:nth-child(3), #lines td:nth-child(3) { display:none; }
+    .qty { width:64px; }
+    .totals { max-width:none; }
+  }
   /* The printed quote: only the customer-facing part */
   #printQuote { display:none; }
   @media print {
